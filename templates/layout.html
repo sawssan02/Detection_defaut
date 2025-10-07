@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Système de Détection de Défauts de Bouteilles{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <div class="container">
+        <header class="main-header">
+            <div class="logo">
+                <i class="fas fa-flask"></i>
+                <h1>Contrôle Qualité</h1>
+            </div>
+            <nav class="main-nav">
+                <ul>
+                    <li><a href="{{ url_for('index') }}" {% if request.path == url_for('index') %}class="active"{% endif %}><i class="fas fa-home"></i> Accueil</a></li>
+                    <li><a href="{{ url_for('history') }}" {% if request.path == url_for('history') %}class="active"{% endif %}><i class="fas fa-history"></i> Historique</a></li>
+                    <li><a href="{{ url_for('settings') }}" {% if request.path == url_for('settings') %}class="active"{% endif %}><i class="fas fa-cog"></i> Paramètres</a></li>
+                    <li><a href="{{ url_for('calibration') }}" {% if request.path == url_for('calibration') %}class="active"{% endif %}><i class="fas fa-sliders-h"></i> Calibration</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <main class="content">
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="main-footer">
+            <p>&copy; {{ now.year }} Système de Détection de Défauts de Bouteilles | Développé par Équipe Contrôle Qualité</p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

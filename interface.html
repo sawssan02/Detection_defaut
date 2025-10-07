@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Système de Détection de Défauts de Bouteilles</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --light-color: #ecf0f1;
+            --dark-color: #34495e;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            color: var(--dark-color);
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 0;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        header h1 {
+            text-align: center;
+            font-size: 24px;
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            background-color: var(--light-color);
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+        }
+        
+        .status-label {
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        
+        .status-value {
+            background-color: white;
+            padding: 5px 10px;
+            border-radius: 3px;
+            min-width: 80px;
+            text-align: center;
+        }
+        
+        .status-indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .indicator-on {
+            background-color: var(--success-color);
+            box-shadow: 0 0 5px var(--success-color);
+        }
+        
+        .indicator-off {
+            background-color: #ccc;
+        }
+        
+        .indicator-error {
+            background-color: var(--danger-color);
+            box-shadow: 0 0 5px var(--danger-color);
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+        
+        .video-container {
+            background-color: white;
+            border-radius: 5px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .video-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .video-frame {
+            width: 100%;
+            height: 360px;
+            background-color: #222;
+            border-radius: 5px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .video-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .video-overlay {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 14px;
+        }
+        
+        .video-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+        }
+        
+        .control-btn {
+            padding: 8px 15px;
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-size: 14px;
+        }
+        
+        .control-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .control-btn.stop {
+            background-color: var(--danger-color);
+        }
+        
+        .control-btn.stop:hover {
+            background-color: #c0392b;
+        }
+        
+        .control-btn.capture {
+            background-color: var(--primary-color);
+        }
+        
+        .control-btn.capture:hover {
+            background-color: #1e2b38;
+        }
+        
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .defects-panel, .stats-panel, .settings-panel {
+            background-color: white;
+            border-radius: 5px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .panel-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .defect-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .defect-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        
+        .defect-type {
+            flex: 1;
+        }
+        
+        .defect-severity {
+            padding: 3px 8px;
+            border-radius: 3px;
+            color: white;
+            font-size: 12px;
+            min-width: 70px;
+            text-align: center;
+        }
+        
+        .severity-high {
+            background-color: var(--danger-color);
+        }
+        
+        .severity-medium {
+            background-color: var(--warning-color);
+        }
+        
+        .severity-low {
+            background-color: var(--success-color);
+        }
+        
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        
+        .stat-item {
+            background-color: var(--light-color);
+            padding: 10px;
+            border-radius: 3px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .settings-form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .form-group {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .form-group label {
+            flex: 1;
+        }
+        
+        .form-control {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 3px;
+        }
+        
+        .save-btn {
+            padding: 8px 15px;
+            background-color: var(--success-color);
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            align-self: flex-end;
+            margin-top: 10px;
+        }
+        
+        .save-btn:hover {
+            background-color: #27ae60;
+        }
+        
+        .view-modes {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .mode-btn {
+            padding: 8px 15px;
+            background-color: var(--light-color);
+            color: var(--dark-color);
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            flex: 1;
+            text-align: center;
+        }
+        
+        .mode-btn.active {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+        
+        .quality-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .quality-pass {
+            background-color: rgba(46, 204, 113, 0.2);
+            color: var(--success-color);
+            border: 1px solid var(--success-color);
+        }
+        
+        .quality-fail {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: var(--danger-color);
+            border: 1px solid var(--danger-color);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            padding: 15px 0;
+            color: #777;
+            font-size: 14px;
+        }
+        
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .status-bar {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .video-frame {
+                height: 240px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>Système de Détection de Défauts de Bouteilles</h1>
+        </div>
+    </header>
+    
+    <div class="container">
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-indicator indicator-on"></div>
+                <div class="status-label">Caméra:</div>
+                <div class="status-value">Connectée</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">FPS:</div>
+                <div class="status-value">24.5</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Détection:</div>
+                <div class="status-value">Active</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Bouteilles analysées:</div>
+                <div class="status-value">127</div>
+            </div>
+        </div>
+        
+        <div class="view-modes">
+            <button class="mode-btn active">Vue Principale</button>
+            <button class="mode-btn">Vue Grille</button>
+            <button class="mode-btn">Défauts Uniquement</button>
+        </div>
+        
+        <div class="main-content">
+            <div class="video-container">
+                <div class="video-title">Flux Vidéo en Temps Réel</div>
+                <div class="video-frame">
+                    <img src="/api/placeholder/640/360" alt="Flux vidéo" class="video-feed">
+                    <div class="video-overlay">24.5 FPS</div>
+                </div>
+                <div class="quality-indicator quality-pass">
+                    QUALITÉ: ACCEPTÉE (Score: 0.89)
+                </div>
+                <div class="video-controls">
+                    <button class="control-btn start">Démarrer</button>
+                    <button class="control-btn stop">Arrêter</button>
+                    <button class="control-btn capture">Capturer Référence</button>
+                    <button class="control-btn">Enregistrer Image</button>
+                </div>
+            </div>
+            
+            <div class="sidebar">
+                <div class="defects-panel">
+                    <div class="panel-title">Défauts Détectés</div>
+                    <div class="defect-list">
+                        <div class="defect-item">
+                            <div class="defect-type">Rayure (Scratch)</div>
+                            <div class="defect-severity severity-medium">Moyen</div>
+                        </div>
+                        <div class="defect-item">
+                            <div class="defect-type">Bulle d'air (Bubble)</div>
+                            <div class="defect-severity severity-low">Faible</div>
+                        </div>
+                        <div class="defect-item">
+                            <div class="defect-type">Aucun défaut récent...</div>
+                            <div class="defect-severity" style="background-color: #ccc;">N/A</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stats-panel">
+                    <div class="panel-title">Statistiques</div>
+                    <div class="stat-grid">
+                        <div class="stat-item">
+                            <div class="stat-value">127</div>
+                            <div class="stat-label">Bouteilles Analysées</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">12</div>
+                            <div class="stat-label">Défauts Détectés</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">9.4%</div>
+                            <div class="stat-label">Taux de Défauts</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">24.5</div>
+                            <div class="stat-label">FPS Moyens</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="settings-panel">
+                    <div class="panel-title">Paramètres</div>
+                    <form class="settings-form">
+                        <div class="form-group">
+                            <label for="threshold">Seuil de détection:</label>
+                            <input type="range" id="threshold" class="form-control" min="1" max="100" value="30">
+                        </div>
+                        <div class="form-group">
+                            <label for="min-area">Surface min (px²):</label>
+                            <input type="number" id="min-area" class="form-control" value="100">
+                        </div>
+                        <div class="form-group">
+                            <label for="edge-method">Méthode de détection:</label>
+                            <select id="edge-method" class="form-control">
+                                <option value="canny">Canny</option>
+                                <option value="sobel">Sobel</option>
+                                <option value="laplacian">Laplacian</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="contrast-method">Amélioration contraste:</label>
+                            <select id="contrast-method" class="form-control">
+                                <option value="clahe">CLAHE</option>
+                                <option value="equalization">Égalisation</option>
+                                <option value="stretching">Étirement</option>
+                            </select>
+                        </div>
+                        <button type="button" class="save-btn">Appliquer</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <div class="container">
+            <p>Système de Contrôle Qualité Basé sur la Vision par Ordinateur © 2025</p>
+        </div>
+    </footer>
+
+    <script>
+        // Simulations pour la démo - À remplacer par le code réel d'intégration
+
+        // Simuler un changement de mode de vue
+        const modeButtons = document.querySelectorAll('.mode-btn');
+        modeButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                modeButtons.forEach(btn => btn.classList.remove('active'));
+                this.classList.add('active');
+            });
+        });
+
+        // Simuler un changement d'état de qualité
+        const qualityIndicator = document.querySelector('.quality-indicator');
+        setInterval(() => {
+            if (Math.random() > 0.8) {
+                qualityIndicator.className = 'quality-indicator quality-fail';
+                qualityIndicator.textContent = 'QUALITÉ: REJETÉE (Score: 0.42)';
+                setTimeout(() => {
+                    qualityIndicator.className = 'quality-indicator quality-pass';
+                    qualityIndicator.textContent = 'QUALITÉ: ACCEPTÉE (Score: 0.89)';
+                }, 3000);
+            }
+        }, 10000);
+
+        // Cette fonction pourrait être utilisée pour intégrer le flux vidéo réel
+        function setupVideoStream() {
+            // Code d'intégration avec OpenCV.js ou API de flux vidéo
+            // À implémenter selon les besoins spécifiques du projet
+        }
+
+        // Cette fonction pourrait être utilisée pour récupérer les résultats de détection
+        function updateDetectionResults(results) {
+            // Code pour mettre à jour l'interface avec les résultats de détection
+            // À implémenter selon les besoins spécifiques du projet
+        }
+    </script>
+</body>
+</html>

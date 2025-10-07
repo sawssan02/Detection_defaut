@@ -1,0 +1,292 @@
+{% extends "layout.html" %}
+
+{% block title %}Détection de Défauts - Accueil{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="dashboard-header">
+        <h2>Contrôle Qualité des Bouteilles en Temps Réel</h2>
+        <div class="controls">
+            <button id="startCameraBtn" class="btn primary"><i class="fas fa-video"></i> Démarrer Caméra</button>
+            <button id="stopCameraBtn" class="btn danger" disabled><i class="fas fa-video-slash"></i> Arrêter Caméra</button>
+        </div>
+    </div>
+
+    <div class="video-container">
+        <div class="video-feed">
+            <img id="videoFeed" src="{{ url_for('static', filename='img/camera-placeholder.jpg') }}" alt="Flux vidéo">
+            <div id="cameraStatus" class="camera-status">Caméra inactive</div>
+        </div>
+        <div class="detection-controls">
+    <h3>Détection de défauts</h3>
+    
+    <div id="reference-status">
+    {% if has_reference %}
+        <span class="status-active">Référence chargée</span>
+    {% else %}
+        <span class="status-inactive">Aucune référence</span>
+    {% endif %}
+</div>
+    
+    <div class="button-group">
+        <button id="capture-reference" class="btn btn-primary">
+            Capturer référence
+        </button>
+        <button id="upload-reference" class="btn btn-secondary">
+            Charger référence
+        </button>
+    </div>
+    
+    <div class="button-group">
+        <button id="start-detection" class="btn btn-success" 
+                {% if not defect_detector.reference_image %}disabled{% endif %}>
+            Démarrer détection
+        </button>
+        <button id="stop-detection" class="btn btn-danger">
+            Arrêter détection
+        </button>
+    </div>
+</div>
+        
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const startCameraBtn = document.getElementById('startCameraBtn');
+    const stopCameraBtn = document.getElementById('stopCameraBtn');
+    const captureReferenceBtn = document.getElementById('captureReferenceBtn');
+    const startDetectionBtn = document.getElementById('startDetectionBtn');
+    const stopDetectionBtn = document.getElementById('stopDetectionBtn');
+    const videoFeed = document.getElementById('videoFeed');
+    const cameraStatus = document.getElementById('cameraStatus');
+    const detectionStatus = document.getElementById('detectionStatus');
+    const referenceImage = document.getElementById('referenceImage');
+    const bottleCount = document.getElementById('bottleCount');
+    const defectCount = document.getElementById('defectCount');
+    const defectRate = document.getElementById('defectRate');
+    const lastDetectionResult = document.getElementById('lastDetectionResult');
+    
+    let totalBottles = 0;
+    let totalDefects = 0;
+    let isCameraActive = false;
+    let isDetectionActive = false;
+    
+    // Fonction pour démarrer la caméra
+    startCameraBtn.addEventListener('click', function() {
+        fetch('/start_camera', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                videoFeed.src = '/video_feed';
+                cameraStatus.textContent = 'Caméra active';
+                cameraStatus.className = 'camera-status active';
+                startCameraBtn.disabled = true;
+                stopCameraBtn.disabled = false;
+                captureReferenceBtn.disabled = false;
+                isCameraActive = true;
+            } else {
+                alert('Erreur: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            alert('Erreur lors de la communication avec le serveur');
+        });
+    });
+    
+    // Fonction pour arrêter la caméra
+    stopCameraBtn.addEventListener('click', function() {
+        fetch('/stop_camera', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                videoFeed.src = "{{ url_for('static', filename='img/camera-placeholder.jpg') }}";
+                cameraStatus.textContent = 'Caméra inactive';
+                cameraStatus.className = 'camera-status';
+                startCameraBtn.disabled = false;
+                stopCameraBtn.disabled = true;
+                captureReferenceBtn.disabled = true;
+                startDetectionBtn.disabled = true;
+                stopDetectionBtn.disabled = true;
+                
+                // Si la détection est active, l'arrêter aussi
+                if (isDetectionActive) {
+                    stopDetection();
+                }
+                
+                isCameraActive = false;
+            } else {
+                alert('Erreur: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            alert('Erreur lors de la communication avec le serveur');
+        });
+    });
+    
+    // Fonction pour capturer une image de référence
+    captureReferenceBtn.addEventListener('click', function() {
+        if (!isCameraActive) {
+            alert('La caméra doit être active pour capturer une image de référence');
+            return;
+        }
+        
+        fetch('/capture_reference', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                // Utiliser un timestamp pour éviter le cache du navigateur
+                const timestamp = new Date().getTime();
+                referenceImage.src = `/static/reference_images/${data.filename}?t=${timestamp}`;
+                document.querySelector('.reference-status').textContent = 'Référence définie';
+                startDetectionBtn.disabled = false;
+            } else {
+                alert('Erreur: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            alert('Erreur lors de la communication avec le serveur');
+        });
+    });
+    
+    // Fonction pour démarrer la détection
+    startDetectionBtn.addEventListener('click', function() {
+        if (!isCameraActive) {
+            alert('La caméra doit être active pour démarrer la détection');
+            return;
+        }
+        
+        fetch('/start_detection', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                detectionStatus.textContent = 'Détection active';
+                detectionStatus.className = 'status-badge active';
+                startDetectionBtn.disabled = true;
+                stopDetectionBtn.disabled = false;
+                isDetectionActive = true;
+                
+                // Démarrer la mise à jour périodique des statistiques
+                startStatsUpdate();
+            } else {
+                alert('Erreur: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            alert('Erreur lors de la communication avec le serveur');
+        });
+    });
+    
+    // Fonction pour arrêter la détection
+    stopDetectionBtn.addEventListener('click', function() {
+        stopDetection();
+    });
+    
+    function stopDetection() {
+        fetch('/stop_detection', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                detectionStatus.textContent = 'Détection inactive';
+                detectionStatus.className = 'status-badge inactive';
+                startDetectionBtn.disabled = false;
+                stopDetectionBtn.disabled = true;
+                isDetectionActive = false;
+                
+                // Arrêter la mise à jour périodique des statistiques
+                stopStatsUpdate();
+            } else {
+                alert('Erreur: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            alert('Erreur lors de la communication avec le serveur');
+        });
+    }
+    
+    // Fonctions pour la mise à jour des statistiques (simulation)
+    let statsInterval;
+    
+    function startStatsUpdate() {
+        // Réinitialiser les compteurs pour une nouvelle session
+        totalBottles = 0;
+        totalDefects = 0;
+        updateStats();
+        
+        // Mise à jour toutes les 2 secondes
+        statsInterval = setInterval(updateStats, 2000);
+    }
+    
+    function stopStatsUpdate() {
+        clearInterval(statsInterval);
+    }
+    
+    function updateStats() {
+        // Incrémenter le nombre de bouteilles
+        totalBottles++;
+        
+        // Simuler la détection de défauts (environ 10% de défauts)
+        const hasDefect = Math.random() < 0.1;
+        if (hasDefect) {
+            totalDefects++;
+            
+            // Mettre à jour la dernière détection
+            const defectTypes = ['SCRATCH', 'CRACK', 'BUBBLE', 'DEFORMATION', 'CONTAMINATION', 'COLOR_DEFECT'];
+            const defectType = defectTypes[Math.floor(Math.random() * defectTypes.length)];
+            const confidenceScore = (Math.random() * 0.5 + 0.5).toFixed(2); // Entre 0.5 et 1.0
+            
+            lastDetectionResult.innerHTML = `
+                <div class="detection-alert">
+                    <div class="alert-icon fail"><i class="fas fa-times-circle"></i></div>
+                    <div class="alert-content">
+                        <div class="alert-title">ÉCHEC</div>
+                        <div class="alert-details">
+                            <div>Type: ${defectType}</div>
+                            <div>Confiance: ${confidenceScore}</div>
+                            <div>Horodatage: ${new Date().toLocaleTimeString()}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        } else {
+            // Mettre à jour la dernière détection comme réussie
+            lastDetectionResult.innerHTML = `
+                <div class="detection-alert">
+                    <div class="alert-icon pass"><i class="fas fa-check-circle"></i></div>
+                    <div class="alert-content">
+                        <div class="alert-title">RÉUSSITE</div>
+                        <div class="alert-details">
+                            <div>Qualité: ${(Math.random() * 0.2 + 0.8).toFixed(2)}</div>
+                            <div>Horodatage: ${new Date().toLocaleTimeString()}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Mettre à jour les compteurs
+        bottleCount.textContent = totalBottles;
+        defectCount.textContent = totalDefects;
+        const rate = totalBottles > 0 ? ((totalDefects / totalBottles) * 100).toFixed(1) : '0.0';
+        defectRate.textContent = `${rate}%`;
+    }
+});
+</script>
+{% endblock %}

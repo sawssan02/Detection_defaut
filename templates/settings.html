@@ -1,0 +1,131 @@
+{% extends "layout.html" %}
+
+{% block title %}Paramètres - Détection de Défauts{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+    <div class="page-header">
+        <h2>Paramètres du système</h2>
+        <p class="page-description">Configurez les paramètres de détection et les options de la caméra</p>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger">
+        <i class="fas fa-exclamation-triangle"></i> {{ error }}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('settings') }}" class="settings-form">
+        <div class="settings-container">
+            <div class="settings-section">
+                <h3><i class="fas fa-camera"></i> Paramètres de la caméra</h3>
+                
+                <div class="form-group">
+                    <label for="camera_id">ID de la caméra:</label>
+                    <input type="number" id="camera_id" name="camera_id" min="0" value="{{ settings.camera_id }}" required>
+                    <div class="form-help">ID de la caméra à utiliser (généralement 0 pour la webcam intégrée)</div>
+                </div>
+                
+                <div class="form-group resolution-group">
+                    <label>Résolution:</label>
+                    <div class="resolution-inputs">
+                        <input type="number" id="resolution_width" name="resolution_width" min="320" max="1920" value="{{ settings.resolution[0] }}" required>
+                        <span class="resolution-x">×</span>
+                        <input type="number" id="resolution_height" name="resolution_height" min="240" max="1080" value="{{ settings.resolution[1] }}" required>
+                    </div>
+                    <div class="form-help">Largeur × Hauteur en pixels (recommandé: 640×480)</div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Résolutions prédéfinies:</label>
+                    <div class="preset-buttons">
+                        <button type="button" class="btn small" data-width="640" data-height="480">640×480</button>
+                        <button type="button" class="btn small" data-width="800" data-height="600">800×600</button>
+                        <button type="button" class="btn small" data-width="1280" data-height="720">1280×720</button>
+                        <button type="button" class="btn small" data-width="1920" data-height="1080">1920×1080</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="settings-section">
+                <h3><i class="fas fa-search"></i> Paramètres de détection</h3>
+                
+                <div class="form-group">
+                    <label for="threshold">Seuil de différence:</label>
+                    <div class="range-input-group">
+                        <input type="range" id="threshold" name="threshold" min="5" max="100" value="{{ settings.threshold }}" class="range-slider">
+                        <span id="threshold_value" class="range-value">{{ settings.threshold }}</span>
+                    </div>
+                    <div class="form-help">Différence minimale entre l'image de référence et l'image analysée</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="min_defect_area">Taille minimale des défauts (pixels):</label>
+                    <div class="range-input-group">
+                        <input type="range" id="min_defect_area" name="min_defect_area" min="10" max="500" value="{{ settings.min_defect_area }}" class="range-slider">
+                        <span id="min_defect_area_value" class="range-value">{{ settings.min_defect_area }}</span>
+                    </div>
+                    <div class="form-help">Superficie minimale d'un défaut pour être considéré</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="max_defect_area">Taille maximale des défauts (pixels):</label>
+                    <div class="range-input-group">
+                        <input type="range" id="max_defect_area" name="max_defect_area" min="1000" max="50000" step="100" value="{{ settings.max_defect_area }}" class="range-slider">
+                        <span id="max_defect_area_value" class="range-value">{{ settings.max_defect_area }}</span>
+                    </div>
+                    <div class="form-help">Superficie maximale d'un défaut pour être considéré</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-actions">
+            <button type="submit" class="btn primary"><i class="fas fa-save"></i> Enregistrer les paramètres</button>
+            <button type="reset" class="btn secondary"><i class="fas fa-undo"></i> Réinitialiser</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Mettre à jour les valeurs des sliders
+    const threshold = document.getElementById('threshold');
+    const thresholdValue = document.getElementById('threshold_value');
+    
+    threshold.addEventListener('input', function() {
+        thresholdValue.textContent = this.value;
+    });
+    
+    const minDefectArea = document.getElementById('min_defect_area');
+    const minDefectAreaValue = document.getElementById('min_defect_area_value');
+    
+    minDefectArea.addEventListener('input', function() {
+        minDefectAreaValue.textContent = this.value;
+    });
+    
+    const maxDefectArea = document.getElementById('max_defect_area');
+    const maxDefectAreaValue = document.getElementById('max_defect_area_value');
+    
+    maxDefectArea.addEventListener('input', function() {
+        maxDefectAreaValue.textContent = this.value;
+    });
+    
+    // Gérer les boutons de résolution prédéfinie
+    const resolutionButtons = document.querySelectorAll('.preset-buttons .btn');
+    const widthInput = document.getElementById('resolution_width');
+    const heightInput = document.getElementById('resolution_height');
+    
+    resolutionButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const width = this.getAttribute('data-width');
+            const height = this.getAttribute('data-height');
+            
+            widthInput.value = width;
+            heightInput.value = height;
+        });
+    });
+});
+</script>
+{% endblock %}

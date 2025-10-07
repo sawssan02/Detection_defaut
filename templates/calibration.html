@@ -1,0 +1,256 @@
+{% extends "layout.html" %}
+
+{% block title %}Calibration - Détection de Défauts{% endblock %}
+
+{% block content %}
+<div class="calibration-page">
+    <div class="page-header">
+        <h2>Calibration de la caméra</h2>
+        <p class="page-description">Calibrez la caméra pour améliorer la précision de la détection</p>
+    </div>
+
+    <div class="calibration-container">
+        <div class="video-section">
+            <h3>Flux vidéo en direct</h3>
+            <div class="calibration-video">
+                <img id="calibrationVideo" src="{{ url_for('static', filename='img/camera-placeholder.jpg') }}" alt="Flux vidéo de calibration">
+                <div id="calibrationStatus" class="camera-status">Caméra inactive</div>
+            </div>
+            <div class="camera-controls">
+                <button id="startCalibrationCameraBtn" class="btn primary"><i class="fas fa-video"></i> Démarrer Caméra</button>
+                <button id="stopCalibrationCameraBtn" class="btn danger" disabled><i class="fas fa-video-slash"></i> Arrêter Caméra</button>
+            </div>
+        </div>
+        
+        <div class="calibration-controls">
+            <div class="calibration-section">
+                <h3>Processus de calibration</h3>
+                <p class="section-description">Suivez les étapes ci-dessous pour calibrer votre caméra avec un échiquier</p>
+                
+                <div class="calibration-steps">
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <h4>Préparation</h4>
+                            <p>Imprimez un motif d'échiquier 9×6 et fixez-le sur une surface plane</p>
+                        </div>
+                    </div>
+                    
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <h4>Capture d'images</h4>
+                            <p>Capturez plusieurs images de l'échiquier sous différents angles</p>
+                            <button id="captureCalibrationBtn" class="btn secondary" disabled><i class="fas fa-camera"></i> Capturer</button>
+                        </div>
+                    </div>
+                    
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <h4>Calibration</h4>
+                            <p>Lancez la calibration pour calculer les paramètres de la caméra</p>
+                            <button id="startCalibrationBtn" class="btn success" disabled><i class="fas fa-cogs"></i> Lancer Calibration</button>
+                        </div>
+                    </div>
+                    
+                    <div class="step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <h4>Vérification</h4>
+                            <p>Vérifiez les résultats de la calibration</p>
+                            <button id="testCalibrationBtn" class="btn info" disabled><i class="fas fa-vial"></i> Tester Calibration</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="calibration-progress">
+                <h3>Progression de la calibration</h3>
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div id="calibrationProgressBar" class="progress" style="width: 0%;">0%</div>
+                    </div>
+                </div>
+                
+                <div class="stats-container">
+                    <div class="stat-item">
+                        <div class="stat-label">Images capturées</div>
+                        <div id="capturedCount" class="stat-value">0/15</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Erreur de calibration</div>
+                        <div id="calibrationError" class="stat-value">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="calibration-results">
+        <h3>Images de calibration</h3>
+        <div id="calibrationImages" class="calibration-gallery">
+            <div class="no-images">
+                <i class="fas fa-images"></i>
+                <p>Aucune image de calibration</p>
+                <p class="hint">Les images capturées apparaîtront ici</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Éléments de l'interface
+    const startCalibrationCameraBtn = document.getElementById('startCalibrationCameraBtn');
+    const stopCalibrationCameraBtn = document.getElementById('stopCalibrationCameraBtn');
+    const captureCalibrationBtn = document.getElementById('captureCalibrationBtn');
+    const startCalibrationBtn = document.getElementById('startCalibrationBtn');
+    const testCalibrationBtn = document.getElementById('testCalibrationBtn');
+    const calibrationVideo = document.getElementById('calibrationVideo');
+    const calibrationStatus = document.getElementById('calibrationStatus');
+    const calibrationProgressBar = document.getElementById('calibrationProgressBar');
+    const capturedCount = document.getElementById('capturedCount');
+    const calibrationError = document.getElementById('calibrationError');
+    const calibrationImages = document.getElementById('calibrationImages');
+    
+    let isCameraActive = false;
+    let capturedImageCount = 0;
+    const requiredImages = 15;
+    
+    // Démarrer la caméra
+    startCalibrationCameraBtn.addEventListener('click', function() {
+        // Simulation: dans un environnement réel, cela ferait un appel AJAX
+        calibrationVideo.src = '/video_feed';  // Supposons que c'est la même route que la page principale
+        calibrationStatus.textContent = 'Caméra active';
+        calibrationStatus.className = 'camera-status active';
+        startCalibrationCameraBtn.disabled = true;
+        stopCalibrationCameraBtn.disabled = false;
+        captureCalibrationBtn.disabled = false;
+        isCameraActive = true;
+    });
+    
+    // Arrêter la caméra
+    stopCalibrationCameraBtn.addEventListener('click', function() {
+        // Simulation
+        calibrationVideo.src = "{{ url_for('static', filename='img/camera-placeholder.jpg') }}";
+        calibrationStatus.textContent = 'Caméra inactive';
+        calibrationStatus.className = 'camera-status';
+        startCalibrationCameraBtn.disabled = false;
+        stopCalibrationCameraBtn.disabled = true;
+        captureCalibrationBtn.disabled = true;
+        isCameraActive = false;
+    });
+    
+    // Capturer une image de calibration
+    captureCalibrationBtn.addEventListener('click', function() {
+        if (!isCameraActive) {
+            alert('La caméra doit être active pour capturer une image');
+            return;
+        }
+        
+        // Simulation d'une capture
+        capturedImageCount++;
+        const progress = Math.min(100, Math.round((capturedImageCount / requiredImages) * 100));
+        
+        // Mettre à jour la progression
+        calibrationProgressBar.style.width = `${progress}%`;
+        calibrationProgressBar.textContent = `${progress}%`;
+        capturedCount.textContent = `${capturedImageCount}/${requiredImages}`;
+        
+        // Simuler l'ajout d'une image à la galerie
+        if (calibrationImages.querySelector('.no-images')) {
+            calibrationImages.innerHTML = '';
+        }
+        
+        const timestamp = new Date().getTime();
+        const imageCard = document.createElement('div');
+        imageCard.className = 'calibration-image-card';
+        imageCard.innerHTML = `
+            <div class="image-container">
+                <img src="/static/img/chessboard.jpg" alt="Image de calibration ${capturedImageCount}">
+            </div>
+            <div class="image-info">
+                <div class="image-number">Image #${capturedImageCount}</div>
+                <button class="btn small remove-btn"><i class="fas fa-trash"></i></button>
+            </div>
+        `;
+        calibrationImages.appendChild(imageCard);
+        
+        // Activer le bouton de calibration si assez d'images
+        if (capturedImageCount >= 10) {
+            startCalibrationBtn.disabled = false;
+        }
+        
+        // Ajouter un gestionnaire pour le bouton de suppression
+        const removeBtn = imageCard.querySelector('.remove-btn');
+        removeBtn.addEventListener('click', function() {
+            imageCard.remove();
+            capturedImageCount--;
+            
+            const newProgress = Math.min(100, Math.round((capturedImageCount / requiredImages) * 100));
+            calibrationProgressBar.style.width = `${newProgress}%`;
+            calibrationProgressBar.textContent = `${newProgress}%`;
+            capturedCount.textContent = `${capturedImageCount}/${requiredImages}`;
+            
+            if (capturedImageCount < 10) {
+                startCalibrationBtn.disabled = true;
+            }
+            
+            // Remettre le message "Aucune image" si toutes les images sont supprimées
+            if (capturedImageCount === 0) {
+                calibrationImages.innerHTML = `
+                    <div class="no-images">
+                        <i class="fas fa-images"></i>
+                        <p>Aucune image de calibration</p>
+                        <p class="hint">Les images capturées apparaîtront ici</p>
+                    </div>
+                `;
+            }
+        });
+    });
+    
+    // Lancer la calibration
+    startCalibrationBtn.addEventListener('click', function() {
+        if (capturedImageCount < 10) {
+            alert('Au moins 10 images sont nécessaires pour la calibration');
+            return;
+        }
+        
+        // Simuler un processus de calibration
+        startCalibrationBtn.disabled = true;
+        startCalibrationBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Calibration en cours...';
+        
+        // Simuler un délai de traitement
+        setTimeout(function() {
+            // Simuler un résultat de calibration
+            const error = (Math.random() * 0.8 + 0.2).toFixed(3);
+            calibrationError.textContent = error;
+            
+            // Réactiver le bouton
+            startCalibrationBtn.innerHTML = '<i class="fas fa-cogs"></i> Lancer Calibration';
+            startCalibrationBtn.disabled = false;
+            
+            // Activer le bouton de test
+            testCalibrationBtn.disabled = false;
+            
+            // Afficher un message de réussite
+            alert(`Calibration terminée avec une erreur de ${error}`);
+        }, 3000);
+    });
+    
+    // Tester la calibration
+    testCalibrationBtn.addEventListener('click', function() {
+        if (!isCameraActive) {
+            alert('La caméra doit être active pour tester la calibration');
+            return;
+        }
+        
+        // Simuler un test de calibration
+        alert('Test de calibration en cours. Observez le flux vidéo pour voir les résultats corrigés.');
+    });
+});
+</script>
+{% endblock %}
